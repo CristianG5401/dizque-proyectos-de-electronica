@@ -1,0 +1,93 @@
+esphome:
+  name: sandbox-device-esphome
+  friendly_name: Sandbox device ESPHome
+  min_version: 2026.4.0
+  name_add_mac_suffix: false
+
+esp32:
+  variant: esp32
+  framework:
+    type: esp-idf
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: !secret sandbox_device_esphome__encryption_key
+
+# Allow Over-The-Air updates
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+i2c:
+  sda: GPIO21
+  scl: GPIO22
+  scan: true
+
+font:
+  - file: "gfonts://Roboto"
+    id: f_chica
+    size: 12
+  - file: "gfonts://Roboto"
+    id: f_grande
+    size: 20
+
+time:
+  - platform: homeassistant
+    id: hora
+
+sensor:
+  - platform: homeassistant
+    id: casa_w
+    entity_id: sensor.casa_medidor_energia_casa_potencia_b
+  - platform: homeassistant
+    id: ducha_w
+    entity_id: sensor.casa_medidor_energia_casa_potencia_a
+  - platform: homeassistant
+    id: total_w
+    entity_id: sensor.casa_medidor_energia_casa_total_power
+  - platform: homeassistant
+    id: limite_casa
+    entity_id: number.casa_medidor_energia_casa_power_setting_a
+  - platform: homeassistant
+    id: limite_ducha
+    entity_id: number.casa_medidor_energia_casa_power_setting_b
+
+display:
+  - platform: ssd1306_i2c
+    model: SSD1306_128X64
+    address: 0x3c
+    update_interval: 2s
+    lambda: |-
+      float casa = isnan(id(casa_w).state) ? 0 : id(casa_w).state;
+      float ducha = isnan(id(ducha_w).state) ? 0 : id(ducha_w).state;
+      float total = isnan(id(total_w).state) ? 0 : id(total_w).state;
+
+      // Variables de la alarma de poder maximo
+      float l_casa = isnan(id(limite_casa).state) ? 0 : id(limite_casa).state;
+      float l_ducha = isnan(id(limite_ducha).state) ? 0 : id(limite_ducha).state;
+      float limite = (l_ducha + l_casa > 0) ? (l_ducha + l_casa) : 5000;
+
+      // Hora arriba a la derecha
+      it.strftime(127, 0, id(f_chica), TextAlign::TOP_RIGHT, "%H:%M", id(hora).now());
+      it.print(0, 0, id(f_chica), "Total");
+
+      // Total grande
+      it.printf(0, 14, id(f_grande), "%.0f W", total);
+
+      // Barra de consumo (escala 0 - 5000 W)
+      int ancho = (int)(total / limite * 128);
+      if (ancho > 128) ancho = 128;
+      it.rectangle(0, 38, 128, 6);
+      it.filled_rectangle(0, 38, ancho, 6);
+
+      // Detalle abajo
+      it.printf(0, 50, id(f_chica), "Casa %.0f", casa);
+      it.printf(127, 50, id(f_chica), TextAlign::TOP_RIGHT, "Ducha %.0f", ducha);
