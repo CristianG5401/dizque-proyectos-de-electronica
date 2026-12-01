@@ -55,39 +55,73 @@ sensor:
     entity_id: sensor.casa_medidor_energia_casa_total_power
   - platform: homeassistant
     id: limite_casa
-    entity_id: number.casa_medidor_energia_casa_power_setting_a
+    entity_id: number.casa_medidor_energia_casa_power_setting_b
   - platform: homeassistant
     id: limite_ducha
-    entity_id: number.casa_medidor_energia_casa_power_setting_b
+    entity_id: number.casa_medidor_energia_casa_power_setting_a
+  - platform: dht
+    model: DHT11
+    pin: GPIO4
+    temperature:
+      name: "Temperatura cuarto"
+      id: temp
+    humidity:
+      name: "Humedad cuarto"
+      id: hum
+    update_interval: 10s
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO18
+      mode:
+        input: true # Indica que el pin queda en modo escucha
+        pullup: true
+      inverted: true
+    name: "Botón pantalla"
+    filters:
+      - delayed_on: 20ms
+    on_press:
+      then:
+        - display.page.show_next: pantalla
+        - component.update: pantalla
 
 display:
   - platform: ssd1306_i2c
+    id: pantalla
     model: SSD1306_128X64
     address: 0x3c
     update_interval: 2s
-    lambda: |-
-      float casa = isnan(id(casa_w).state) ? 0 : id(casa_w).state;
-      float ducha = isnan(id(ducha_w).state) ? 0 : id(ducha_w).state;
-      float total = isnan(id(total_w).state) ? 0 : id(total_w).state;
+    pages:
+      - id: pag_energia
+        lambda: |-
+          float casa = isnan(id(casa_w).state) ? 0 : id(casa_w).state;
+          float ducha = isnan(id(ducha_w).state) ? 0 : id(ducha_w).state;
+          float total = isnan(id(total_w).state) ? 0 : id(total_w).state;
 
-      // Variables de la alarma de poder maximo
-      float l_casa = isnan(id(limite_casa).state) ? 0 : id(limite_casa).state;
-      float l_ducha = isnan(id(limite_ducha).state) ? 0 : id(limite_ducha).state;
-      float limite = (l_ducha + l_casa > 0) ? (l_ducha + l_casa) : 5000;
+          // Variables de la alarma de poder maximo
+          float l_casa = isnan(id(limite_casa).state) ? 0 : id(limite_casa).state;
+          float l_ducha = isnan(id(limite_ducha).state) ? 0 : id(limite_ducha).state;
+          float limite = (l_ducha + l_casa > 0) ? (l_ducha + l_casa) : 5000;
 
-      // Hora arriba a la derecha
-      it.strftime(127, 0, id(f_chica), TextAlign::TOP_RIGHT, "%H:%M", id(hora).now());
-      it.print(0, 0, id(f_chica), "Total");
+          // Hora arriba a la derecha
+          it.strftime(127, 0, id(f_chica), TextAlign::TOP_RIGHT, "%H:%M", id(hora).now());
+          it.print(0, 0, id(f_chica), "Total");
 
-      // Total grande
-      it.printf(0, 14, id(f_grande), "%.0f W", total);
+          // Total grande
+          it.printf(0, 14, id(f_grande), "%.0f W", total);
 
-      // Barra de consumo (escala 0 - 5000 W)
-      int ancho = (int)(total / limite * 128);
-      if (ancho > 128) ancho = 128;
-      it.rectangle(0, 38, 128, 6);
-      it.filled_rectangle(0, 38, ancho, 6);
+          // Barra de consumo (escala 0 - 5000 W)
+          int ancho = (int)(total / limite * 128);
+          if (ancho > 128) ancho = 128;
+          it.rectangle(0, 38, 128, 6);
+          it.filled_rectangle(0, 38, ancho, 6);
 
-      // Detalle abajo
-      it.printf(0, 50, id(f_chica), "Casa %.0f", casa);
-      it.printf(127, 50, id(f_chica), TextAlign::TOP_RIGHT, "Ducha %.0f", ducha);
+          // Detalle abajo
+          it.printf(0, 50, id(f_chica), "C%.0f D%.0f", casa, ducha);
+          it.printf(127, 50, id(f_chica), TextAlign::TOP_RIGHT, "%.0fC %.0f%%", id(temp).state, id(hum).state);
+      - id: pag_clima
+        lambda: |-
+          it.printf(64, 0, id(f_chica), TextAlign::TOP_CENTER, "Clima");
+          it.printf(64, 18, id(f_grande), TextAlign::TOP_CENTER, "%.1f°C", id(temp).state);
+          it.printf(64, 46, id(f_chica), TextAlign::TOP_CENTER, "Humedad %.0f%%", id(hum).state);
