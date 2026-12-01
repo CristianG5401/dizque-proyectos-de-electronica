@@ -118,10 +118,8 @@ display:
           it.filled_rectangle(0, 38, ancho, 6);
 
           // Detalle abajo
-          float t = isnan(id(temp).state) ? 0 : id(temp).state;
-          float h = isnan(id(hum).state) ? 0 : id(hum).state;
-          it.printf(0, 50, id(f_chica), "C%.0f D%.0f", casa, ducha);
-          it.printf(127, 50, id(f_chica), TextAlign::TOP_RIGHT, "%.0fC %.0f%%", t, h);
+          it.printf(0, 50, id(f_chica), "Casa %.0f", casa);
+          it.printf(127, 50, id(f_chica), TextAlign::TOP_RIGHT, "Ducha %.0f", ducha);
       - id: pag_clima
         lambda: |-
           float t = isnan(id(temp).state) ? 0 : id(temp).state;
