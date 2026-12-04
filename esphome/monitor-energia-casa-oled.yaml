@@ -31,6 +31,10 @@ i2c:
   scl: GPIO22
   scan: true
 
+spi:
+  clk_pin: GPIO14
+  mosi_pin: GPIO13
+
 font:
   - file: "gfonts://Roboto"
     id: f_chica
@@ -127,3 +131,22 @@ display:
           it.printf(64, 0, id(f_chica), TextAlign::TOP_CENTER, "Clima");
           it.printf(64, 18, id(f_grande), TextAlign::TOP_CENTER, "%.1f°C", t);
           it.printf(64, 46, id(f_chica), TextAlign::TOP_CENTER, "Humedad %.0f%%", h);
+
+  # Pantalla reciclada de un vape
+  - platform: st7735
+    id: pantalla_vape
+    model: INITR_18BLACKTAB
+    cs_pin: GPIO15
+    dc_pin: GPIO27
+    reset_pin: GPIO26
+    device_width: 128
+    device_height: 160
+    col_start: 2
+    row_start: 1
+    eight_bit_color: true
+    update_interval: 5s
+    lambda: |-
+      it.fill(Color(0, 0, 40));
+      it.print(64, 60, id(f_grande), Color(255, 255, 0), TextAlign::CENTER, "Puto");
+      it.print(64, 90, id(f_grande), Color(0, 255, 255), TextAlign::CENTER, "el que lo lea");
+      it.rectangle(4, 4, 120, 152, Color(255, 0, 255));
