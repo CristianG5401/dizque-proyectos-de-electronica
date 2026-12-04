@@ -1,6 +1,6 @@
 # Electrónica (personal)
 
-Repositorio de proyectos de pendejaditas con **ESP32** y **ESPHome**, integrados con **Home Assistant**. Incluye un monitor de energía con pantalla OLED y documentación para reutilizar una pantalla TFT sacada de un vape.
+Repositorio de proyectos y pendejaditas con **ESP32** y **ESPHome**, integrados con **Home Assistant**. Incluye un monitor de energía con pantalla OLED y documentación para reutilizar una pantalla TFT sacada de un vape.
 
 ## Contenido
 
